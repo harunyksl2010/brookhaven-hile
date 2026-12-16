@@ -1,6 +1,4 @@
--- modules/esp.lua - ESP / Chams Modülü
--- Brookhaven Hile Menüsü
-
+-- modules/esp.lua - ESP / Chams Modülü (Düzeltilmiş)
 local Players = game:GetService("Players")
 local LocalPlayer = Players.LocalPlayer
 
@@ -24,11 +22,7 @@ local function clearESP()
 end
 
 local function updateESP()
-    if not espEnabled then
-        clearESP()
-        return
-    end
-
+    if not espEnabled then return end
     for _, player in ipairs(Players:GetPlayers()) do
         if player ~= LocalPlayer and player.Character then
             local char = player.Character
@@ -60,7 +54,6 @@ local function updateESP()
                         label.Size = UDim2.new(1, 0, 1, 0)
                         label.BackgroundTransparency = 1
                         label.Text = player.Name
-                        label.TextColor3 = espColor
                         label.TextScaled = true
                         label.Font = Enum.Font.GothamBold
                         label.Parent = billboard
@@ -78,46 +71,24 @@ end
 
 local function toggle(state)
     espEnabled = state
-    if state then
-        updateESP()
-    else
-        clearESP()
-    end
+    if state then updateESP() else clearESP() end
 end
 
-local function setName(state)
-    showName = state
-    updateESP()
-end
+local function setName(state) showName = state; updateESP() end
+local function setSize(value) nameSize = value; updateESP() end
+local function setColor(color) espColor = color; updateESP() end
 
-local function setSize(value)
-    nameSize = value
-    updateESP()
-end
-
-local function setColor(color)
-    espColor = color
-    updateESP()
-end
-
--- 0.5 saniyede bir ESP'yi güncelle
-game:GetService("RunService").Heartbeat:Connect(function()
-    if espEnabled then
-        updateESP()
+-- 0.5 saniyede bir güncelle (kasmayı önler)
+task.spawn(function()
+    while true do
+        task.wait(0.5)
+        if espEnabled then updateESP() end
     end
 end)
 
--- Karakter yeniden doğduğunda ESP'yi temizle
 LocalPlayer.CharacterAdded:Connect(function()
     task.wait(0.5)
-    if espEnabled then
-        updateESP()
-    end
+    if espEnabled then updateESP() end
 end)
 
-return {
-    toggle = toggle,
-    setName = setName,
-    setSize = setSize,
-    setColor = setColor
-}
+return { toggle = toggle, setName = setName, setSize = setSize, setColor = setColor }
