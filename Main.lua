@@ -1,3 +1,233 @@
+-- Main.lua - Brookhaven Hile Loader (PlayerGui Fix)
+local BASE_URL = "https://raw.githubusercontent.com/harunyksl2010/brookhaven-hile/main/modules/"
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+local moduleCache = {}
+local function loadModule(name)
+    if moduleCache[name] then return moduleCache[name] end
+    local url = BASE_URL .. name .. ".lua"
+    local ok, code = pcall(function() return game:HttpGet(url) end)
+    if not ok or not code then
+        warn("[BH] Modül yüklenemedi: " .. name)
+        return nil
+    end
+    local fn, err = loadstring(code)
+    if not fn then
+        warn("[BH] Derleme hatası: " .. name .. " - " .. tostring(err))
+        return nil
+    end
+    local success, mod = pcall(fn)
+    if not success then
+        warn("[BH] Çalıştırma hatası: " .. name .. " - " .. tostring(mod))
+        return nil
+    end
+    moduleCache[name] = mod
+    return mod
+end
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "BrookhavenMenu"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.Enabled = true
+ScreenGui.Parent = PlayerGui
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Size = UDim2.new(0, 420, 0, 600)
+MainFrame.Position = UDim2.new(0.5, -210, 0.5, -300)
+MainFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
+MainFrame.BorderSizePixel = 0
+MainFrame.Active = true
+MainFrame.Draggable = true
+MainFrame.Visible = true
+MainFrame.Parent = ScreenGui
+Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 8)
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, -50, 0, 25)
+Title.Position = UDim2.new(0, 10, 0, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "Brookhaven Hile Menüsü"
+Title.TextColor3 = Color3.fromRGB(200, 150, 255)
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 14
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.Parent = MainFrame
+
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Size = UDim2.new(0, 25, 0, 25)
+CloseBtn.Position = UDim2.new(1, -30, 0, 0)
+CloseBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+CloseBtn.Text = "X"
+CloseBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+CloseBtn.Font = Enum.Font.GothamBold
+CloseBtn.TextSize = 12
+CloseBtn.Parent = MainFrame
+Instance.new("UICorner", CloseBtn).CornerRadius = UDim.new(0, 4)
+CloseBtn.MouseButton1Click:Connect(function()
+    if ScreenGui then ScreenGui:Destroy() end
+end)
+
+local TabBar = Instance.new("Frame")
+TabBar.Size = UDim2.new(1, -20, 0, 30)
+TabBar.Position = UDim2.new(0, 10, 0, 30)
+TabBar.BackgroundTransparency = 1
+TabBar.Parent = MainFrame
+
+local ContentFrame = Instance.new("ScrollingFrame")
+ContentFrame.Size = UDim2.new(1, -20, 1, -70)
+ContentFrame.Position = UDim2.new(0, 10, 0, 65)
+ContentFrame.BackgroundColor3 = Color3.fromRGB(10, 10, 15)
+ContentFrame.BorderSizePixel = 0
+ContentFrame.ScrollBarThickness = 4
+ContentFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
+ContentFrame.Parent = MainFrame
+Instance.new("UICorner", ContentFrame).CornerRadius = UDim.new(0, 6)
+
+local contentLayout = Instance.new("UIListLayout")
+contentLayout.Padding = UDim.new(0, 6)
+contentLayout.Parent = ContentFrame
+
+local function clearContent()
+    for _, obj in ipairs(ContentFrame:GetChildren()) do
+        if obj ~= contentLayout then obj:Destroy() end
+    end
+end
+
+local function createToggle(name, default, callback)
+    local holder = Instance.new("Frame")
+    holder.Size = UDim2.new(1, -10, 0, 30)
+    holder.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+    holder.Parent = ContentFrame
+    Instance.new("UICorner", holder).CornerRadius = UDim.new(0, 4)
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1, -60, 1, 0)
+    label.Position = UDim2.new(0, 10, 0, 0)
+    label.BackgroundTransparency = 1
+    label.Text = name
+    label.TextColor3 = Color3.fromRGB(220, 220, 220)
+    label.Font = Enum.Font.Gotham
+    label.TextSize = 12
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = holder
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0, 40, 0, 20)
+    btn.Position = UDim2.new(1, -45, 0.5, -10)
+    btn.BackgroundColor3 = default and Color3.fromRGB(0, 200, 0) or Color3.fromRGB(60, 60, 70)
+    btn.Text = default and "ON" or "OFF"
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.Font = Enum.Font.GothamBold
+    btn.TextSize = 11
+    btn.Parent = holder
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 4)
+    local state = default
+    btn.MouseButton1Click:Connect(function()
+        state = not state
+        btn.Text = state and "ON" or "OFF"
+        btn.BackgroundColor3 = state and Color3.fromRGB(0, 200, 0) or Color3.fromRGB(60, 60, 70)
+        callback(state)
+    end)
+    return holder
+end
+
+local function createSlider(name, min, max, default, callback)
+    local holder = Instance.new("Frame")
+    holder.Size = UDim2.new(1, -10, 0, 50)
+    holder.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+    holder.Parent = ContentFrame
+    Instance.new("UICorner", holder).CornerRadius = UDim.new(0, 4)
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1, 0, 0, 15)
+    label.Position = UDim2.new(0, 10, 0, 5)
+    label.BackgroundTransparency = 1
+    label.Text = name .. ": " .. default
+    label.TextColor3 = Color3.fromRGB(220, 220, 220)
+    label.Font = Enum.Font.Gotham
+    label.TextSize = 12
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = holder
+    local bg = Instance.new("Frame")
+    bg.Size = UDim2.new(1, -20, 0, 6)
+    bg.Position = UDim2.new(0, 10, 0, 30)
+    bg.BackgroundColor3 = Color3.fromRGB(70, 70, 80)
+    bg.Parent = holder
+    Instance.new("UICorner", bg).CornerRadius = UDim.new(1, 0)
+    local fill = Instance.new("Frame")
+    local rel = (default - min) / (max - min)
+    fill.Size = UDim2.new(rel, 0, 1, 0)
+    fill.BackgroundColor3 = Color3.fromRGB(100, 150, 255)
+    fill.Parent = bg
+    Instance.new("UICorner", fill).CornerRadius = UDim.new(1, 0)
+    local knob = Instance.new("TextButton")
+    knob.Size = UDim2.new(0, 12, 0, 12)
+    knob.Position = UDim2.new(rel, -6, 0.5, -6)
+    knob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    knob.Text = ""
+    knob.Parent = bg
+    Instance.new("UICorner", knob).CornerRadius = UDim.new(1, 0)
+    local dragging = false
+    local function update(pos)
+        local relX = math.clamp((pos.X - bg.AbsolutePosition.X) / bg.AbsoluteSize.X, 0, 1)
+        fill.Size = UDim2.new(relX, 0, 1, 0)
+        knob.Position = UDim2.new(relX, -6, 0.5, -6)
+        local val = math.floor(min + (max - min) * relX)
+        label.Text = name .. ": " .. val
+        callback(val)
+    end
+    knob.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then dragging = true end
+    end)
+    bg.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            update(input.Position)
+        end
+    end)
+    UserInputService.InputChanged:Connect(function(input)
+        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+            update(input.Position)
+        end
+    end)
+    UserInputService.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then dragging = false end
+    end)
+    return holder
+end
+
+local function createButton(name, callback)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, -10, 0, 30)
+    btn.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+    btn.Text = name
+    btn.TextColor3 = Color3.fromRGB(220, 220, 220)
+    btn.Font = Enum.Font.Gotham
+    btn.TextSize = 12
+    btn.Parent = ContentFrame
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 4)
+    btn.MouseButton1Click:Connect(callback)
+    return btn
+end
+
+local function loadFlyTab()
+    clearContent()
+    local mod = loadModule("fly")
+    if mod then createToggle("Uçma", false, function(v) mod.toggle(v) end) end
+end
+local function loadNoclipTab()
+    clearContent()
+    local mod = loadModule("noclip")
+    if mod then createToggle("Noclip", false, function(v) mod.toggle(v) end) end
+end
+local function loadSpeedJumpTab()
+    clearContent()
+    local speed = loadModule("speed")
+    local jump = loadModule("jump")
+    if speed then createSlider("Hız", 16, 150, 16, function(v) speed.set(v) end) end
+    if jump then createSlider("Zıplama", 50, 150, 50, function(v) jump.set(v) end) end
+end
 local function loadESPTab()
     clearContent()
     local esp = loadModule("esp")
@@ -13,3 +243,66 @@ local function loadESPTab()
         createButton("Renk: Cyan", function() esp.setColor(Color3.fromRGB(0, 255, 255)) end)
     end
 end
+local function loadTeleportTab()
+    clearContent()
+    local tp = loadModule("teleport")
+    if tp then
+        tp.listHouses(function(houseName)
+            createButton(houseName, function() tp.teleport(houseName) end)
+        end)
+    end
+end
+local function loadFollowTab()
+    clearContent()
+    local follow = loadModule("follow")
+    if follow then
+        for _, p in ipairs(Players:GetPlayers()) do
+            if p ~= LocalPlayer then
+                createButton("Takip: " .. p.Name, function() follow.setTarget(p.Name) end)
+            end
+        end
+        createToggle("Takip Başlat", false, function(v) follow.toggle(v) end)
+    end
+end
+local function loadAntiAFKTab()
+    clearContent()
+    local afk = loadModule("antiafk")
+    if afk then createToggle("Anti-AFK", true, function(v) afk.toggle(v) end) end
+end
+local function loadFPSBoostTab()
+    clearContent()
+    local fps = loadModule("fpsboost")
+    if fps then createToggle("FPS Arttırma", false, function(v) fps.toggle(v) end) end
+end
+
+local tabData = {
+    { name = "Ana", loader = loadFlyTab },
+    { name = "Noclip", loader = loadNoclipTab },
+    { name = "Hız/Zıplama", loader = loadSpeedJumpTab },
+    { name = "ESP", loader = loadESPTab },
+    { name = "Teleport", loader = loadTeleportTab },
+    { name = "Takip", loader = loadFollowTab },
+    { name = "Anti-AFK", loader = loadAntiAFKTab },
+    { name = "FPS", loader = loadFPSBoostTab }
+}
+
+for i, data in ipairs(tabData) do
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1 / #tabData, -2, 1, 0)
+    btn.Position = UDim2.new((i - 1) / #tabData, 0, 0, 0)
+    btn.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+    btn.Text = data.name
+    btn.TextColor3 = Color3.fromRGB(220, 220, 220)
+    btn.Font = Enum.Font.Gotham
+    btn.TextSize = 11
+    btn.Parent = TabBar
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 4)
+    btn.MouseButton1Click:Connect(function() data.loader() end)
+end
+
+loadFlyTab()
+
+UserInputService.InputBegan:Connect(function(input, gp)
+    if gp then return end
+    if input.KeyCode == Enum.KeyCode.H then MainFrame.Visible = not MainFrame.Visible end
+end)
