@@ -1,7 +1,7 @@
 -- Main.lua - Brookhaven Hile Loader
--- GitHub: https://raw.githubusercontent.com/KULLANICI_ADI/brookhaven-hile/main/
+-- GitHub: https://raw.githubusercontent.com/harunyksl2010/brookhaven-hile/main/
 
-local BASE_URL = "https://raw.githubusercontent.com/KULLANICI_ADI/brookhaven-hile/main/modules/"
+local BASE_URL = "https://raw.githubusercontent.com/harunyksl2010/brookhaven-hile/main/modules/"
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -99,8 +99,6 @@ Instance.new("UICorner", ContentFrame).CornerRadius = UDim.new(0, 6)
 local contentLayout = Instance.new("UIListLayout")
 contentLayout.Padding = UDim.new(0, 6)
 contentLayout.Parent = ContentFrame
-
-local currentModules = {}
 
 local function clearContent()
     for _, obj in ipairs(ContentFrame:GetChildren()) do
@@ -221,13 +219,27 @@ local function createSlider(name, min, max, default, callback)
     return holder
 end
 
+local function createButton(name, callback)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, -10, 0, 30)
+    btn.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+    btn.Text = name
+    btn.TextColor3 = Color3.fromRGB(220, 220, 220)
+    btn.Font = Enum.Font.Gotham
+    btn.TextSize = 12
+    btn.Parent = ContentFrame
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 4)
+    btn.MouseButton1Click:Connect(callback)
+    return btn
+end
+
 -- Sekme yükleyiciler
 local function loadFlyTab()
     clearContent()
     local flyMod = loadModule("fly")
     if flyMod then
         createToggle("Uçma (Fly)", false, function(v) flyMod.toggle(v) end)
-        createButton("Tuş Ata (varsayılan E)", function() end) -- tuş atama ayrı modülde
+        createButton("Tuş Ata (varsayılan E)", function() end)
     end
 end
 
@@ -275,12 +287,10 @@ local function loadFollowTab()
     clearContent()
     local followMod = loadModule("follow")
     if followMod then
-        -- oyuncu listesi
         local playerNames = {}
         for _, p in ipairs(Players:GetPlayers()) do
             if p ~= LocalPlayer then table.insert(playerNames, p.Name) end
         end
-        -- dropdown için basit butonlar
         for _, name in ipairs(playerNames) do
             createButton("Takip: " .. name, function() followMod.setTarget(name) end)
         end
